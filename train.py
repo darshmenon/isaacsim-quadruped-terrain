@@ -119,7 +119,7 @@ while steps_done < args.timesteps:
 
     # Safe to evaluate here: collect_rollouts() has returned, so stepping the
     # shared env for eval episodes can't collide with an in-progress rollout.
-    mean_reward, std_reward = evaluate_policy(eval_env, model, n_eval_episodes=n_eval_episodes, deterministic=True)
+    mean_reward, std_reward = evaluate_policy(model, eval_env, n_eval_episodes=n_eval_episodes, deterministic=True)
     print(f"Eval at {model.num_timesteps:,} steps: mean_reward={mean_reward:.2f} +/- {std_reward:.2f}")
     if mean_reward > best_mean_reward:
         best_mean_reward = mean_reward

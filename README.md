@@ -11,7 +11,7 @@ Reinforcement learning for ANYmal C quadruped locomotion across multiple terrain
 ## What it does
 
 - Trains a PPO policy to walk an ANYmal C quadruped forward
-- Four terrain lanes built once per run — **flat**, **slope**, **stairs**, **rubble** — with a random lane picked each episode
+- Six terrain lanes built once per run — **flat**, **slope**, **stairs**, **rubble**, **bumps**, **slope_rubble** (rubble scattered on the incline) — with a random lane picked each episode
 - Variable impedance control: the policy outputs per-joint stiffness/damping alongside position targets, so it can soften on impact (stairs/rubble) and stiffen for a stable stance
 - Reward: velocity tracking + staying upright, penalized for jerky actions/gain changes and falling
 - Saves checkpoints every 50k steps; best model picked by evaluating between training chunks (not via a mid-rollout callback — see note below)
@@ -122,6 +122,10 @@ python train.py --headless --resume models/anymal_terrain_final.zip --timesteps 
 > impedance-control change enlarged the action space (12 → 36 dims: position
 > + stiffness + damping per joint), checkpoints saved before that change
 > can't be resumed — start a fresh run instead.
+>
+> Same applies to the two new terrain lanes (`bumps`, `slope_rubble`): the
+> lane one-hot in the observation grew from 4 to 6 dims, so checkpoints
+> saved before this change can't be resumed either.
 
 ---
 

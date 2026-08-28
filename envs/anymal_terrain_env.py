@@ -8,7 +8,7 @@ import numpy as np
 import gymnasium as gym
 from gymnasium import spaces
 
-LANES = ["flat", "slope", "stairs", "rubble"]
+LANES = ["flat", "slope", "stairs", "rubble", "bumps", "slope_rubble"]
 LANE_WIDTH = 3.0
 LANE_GAP = 0.5
 LANE_LENGTH = 12.0
@@ -18,7 +18,8 @@ class AnymalTerrainEnv(gym.Env):
     """ANYmal C quadruped locomotion across randomized terrain lanes.
 
     Each episode spawns the robot on one of several terrain lanes
-    (flat / slope / stairs / rubble) built once at construction time.
+    (flat / slope / stairs / rubble / bumps / slope_rubble) built once at
+    construction time.
 
     Observation:
         base linear velocity   (3)
@@ -208,7 +209,7 @@ class AnymalTerrainEnv(gym.Env):
         if lane == "flat":
             return  # default ground plane is enough
 
-        if lane == "slope":
+        if lane in ("slope", "slope_rubble"):
             rise = 1.0
             length = LANE_LENGTH - 2.0
             angle = np.arctan2(rise, length)
@@ -222,6 +223,40 @@ class AnymalTerrainEnv(gym.Env):
                 quat=quat,
                 color=[0.6, 0.4, 0.2],
             )
+            if lane == "slope_rubble":
+                # Scatter rubble on top of the ramp surface (not the flat
+                # ground), so this lane stacks two terrain challenges —
+                # uneven footing on an incline — instead of just one.
+                n_rocks = 16
+                for r in range(n_rocks):
+                    x = rng.uniform(1.0, LANE_LENGTH - 1.0)
+                    y = y_center + rng.uniform(-LANE_WIDTH / 2 + 0.2, LANE_WIDTH / 2 - 0.2)
+                    ramp_h = rise * np.clip((x - 1.0) / length, 0.0, 1.0)
+                    h = rng.uniform(0.03, 0.1)
+                    w = rng.uniform(0.12, 0.25)
+                    self._add_box(
+                        FixedCuboid, euler_angles_to_quat,
+                        f"{base_path}/rock_{r}",
+                        position=[x, y, ramp_h + h / 2.0],
+                        size=[w, w, h],
+                        color=[0.35, 0.3, 0.28],
+                    )
+            return
+
+        if lane == "bumps":
+            n_bumps = 6
+            bump_width = 0.25
+            bump_height = 0.08
+            spacing = (LANE_LENGTH - 2.0) / n_bumps
+            for b in range(n_bumps):
+                x = 1.0 + spacing * b + spacing / 2.0
+                self._add_box(
+                    FixedCuboid, euler_angles_to_quat,
+                    f"{base_path}/bump_{b}",
+                    position=[x, y_center, bump_height / 2.0],
+                    size=[bump_width, LANE_WIDTH, bump_height],
+                    color=[0.45, 0.42, 0.3],
+                )
             return
 
         if lane == "stairs":
