@@ -93,12 +93,24 @@ n_eval_episodes: 5
 
 env:
   action_scale: 0.5
+  target_velocity: 1.0
+  vel_tracking_sigma: 0.5
   forward_vel_weight: 1.0
   upright_weight: 0.5
+  alive_bonus: 0.5
   action_rate_weight: 0.01
   joint_vel_weight: 0.0005
-  fall_penalty: 10.0
+  ang_vel_weight: 0.02
+  fall_penalty: 20.0
   max_episode_steps: 1000
+```
+
+---
+
+## Resume Training
+
+```bash
+python train.py --headless --resume models/anymal_terrain_final.zip --timesteps 300000
 ```
 
 ---

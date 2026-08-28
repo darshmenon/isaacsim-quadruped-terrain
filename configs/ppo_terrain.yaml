@@ -17,8 +17,12 @@ env:
   rendering_dt: 0.02        # 50 Hz
   max_episode_steps: 1000   # 5 s at 200 Hz
   action_scale: 0.5         # rad per step, offset from default pose
+  target_velocity: 1.0      # m/s, forward speed the tracking reward aims for
+  vel_tracking_sigma: 0.5
   forward_vel_weight: 1.0
   upright_weight: 0.5
+  alive_bonus: 0.5
   action_rate_weight: 0.01
   joint_vel_weight: 0.0005
-  fall_penalty: 10.0
+  ang_vel_weight: 0.02
+  fall_penalty: 20.0
