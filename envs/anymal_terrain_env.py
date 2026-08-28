@@ -192,9 +192,13 @@ class AnymalTerrainEnv(gym.Env):
     # ------------------------------------------------------------------
 
     def _add_box(self, FixedCuboid, quat_fn, path, position, size, quat=None, color=None):
+        # Isaac Sim's scene requires globally unique object names, but several
+        # lanes reuse leaf names (e.g. "ramp" in both slope and slope_rubble,
+        # "rock_N" in both rubble and slope_rubble) — use the full prim path
+        # so names stay unique across lanes, not just the leaf segment.
         kwargs = dict(
             prim_path=path,
-            name=path.split("/")[-1],
+            name=path.lstrip("/").replace("/", "_"),
             position=np.array(position, dtype=np.float32),
             scale=np.array(size, dtype=np.float32),
             color=np.array(color if color is not None else [0.5, 0.5, 0.5], dtype=np.float32),
