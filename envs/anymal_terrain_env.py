@@ -47,11 +47,15 @@ class AnymalTerrainEnv(gym.Env):
         self,
         render_mode: str = "human",
         action_scale: float = 0.5,
+        target_velocity: float = 1.0,
+        vel_tracking_sigma: float = 0.5,
         forward_vel_weight: float = 1.0,
         upright_weight: float = 0.5,
+        alive_bonus: float = 0.5,
         action_rate_weight: float = 0.01,
         joint_vel_weight: float = 0.0005,
-        fall_penalty: float = 10.0,
+        ang_vel_weight: float = 0.02,
+        fall_penalty: float = 20.0,
         fall_height: float = 0.35,
         fall_projected_gravity_z: float = -0.3,
         max_episode_steps: int = 1000,
@@ -73,10 +77,14 @@ class AnymalTerrainEnv(gym.Env):
 
         self.render_mode = render_mode
         self._action_scale = action_scale
+        self._target_velocity = target_velocity
+        self._vel_tracking_sigma = vel_tracking_sigma
         self._forward_vel_weight = forward_vel_weight
         self._upright_weight = upright_weight
+        self._alive_bonus = alive_bonus
         self._action_rate_weight = action_rate_weight
         self._joint_vel_weight = joint_vel_weight
+        self._ang_vel_weight = ang_vel_weight
         self._fall_penalty = fall_penalty
         self._fall_height = fall_height
         self._fall_projected_gravity_z = fall_projected_gravity_z
@@ -275,18 +283,26 @@ class AnymalTerrainEnv(gym.Env):
         proj_grav = self._get_projected_gravity()
         base_pos, _ = self._robot.get_world_pose()
         lin_vel = self._robot.get_linear_velocity()
+        ang_vel = self._robot.get_angular_velocity()
         qvel = self._robot.get_joint_velocities()
 
         forward_vel = float(lin_vel[0])
+        # Track a target speed rather than reward raw velocity, so the policy
+        # can't farm reward with a single fast lurch right before falling —
+        # it has to sustain a matching pace over time.
+        vel_tracking = float(np.exp(-((forward_vel - self._target_velocity) ** 2) / self._vel_tracking_sigma ** 2))
         upright = float(-proj_grav[2])
         action_rate = float(np.sum((action - self._prev_action) ** 2))
         joint_vel_cost = float(np.sum(qvel ** 2))
+        ang_vel_cost = float(np.sum(ang_vel ** 2))
 
         reward = (
-            self._forward_vel_weight * forward_vel
+            self._forward_vel_weight * vel_tracking
             + self._upright_weight * upright
+            + self._alive_bonus
             - self._action_rate_weight * action_rate
             - self._joint_vel_weight * joint_vel_cost
+            - self._ang_vel_weight * ang_vel_cost
         )
 
         fell = bool(base_pos[2] < self._fall_height or proj_grav[2] > self._fall_projected_gravity_z)
