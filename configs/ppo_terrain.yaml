@@ -26,3 +26,7 @@ env:
   joint_vel_weight: 0.0005
   ang_vel_weight: 0.02
   fall_penalty: 20.0
+  kp_scale_min: 0.2        # per-joint stiffness range, as a multiple of the
+  kp_scale_max: 2.0        # USD asset's nominal kp — lets the policy learn
+  kd_scale_min: 0.2        # variable impedance (soften on impact, stiffen
+  kd_scale_max: 2.0        # for a stable stance)

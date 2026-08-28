@@ -12,8 +12,9 @@ Reinforcement learning for ANYmal C quadruped locomotion across multiple terrain
 
 - Trains a PPO policy to walk an ANYmal C quadruped forward
 - Four terrain lanes built once per run — **flat**, **slope**, **stairs**, **rubble** — with a random lane picked each episode
-- Reward: forward velocity + staying upright, penalized for jerky actions and falling
-- Saves checkpoints every 50k steps; best model saved automatically via `EvalCallback`
+- Variable impedance control: the policy outputs per-joint stiffness/damping alongside position targets, so it can soften on impact (stairs/rubble) and stiffen for a stable stance
+- Reward: velocity tracking + staying upright, penalized for jerky actions/gain changes and falling
+- Saves checkpoints every 50k steps; best model picked by evaluating between training chunks (not via a mid-rollout callback — see note below)
 - Runs trained policies in visual or headless mode
 
 ---
@@ -102,6 +103,10 @@ env:
   joint_vel_weight: 0.0005
   ang_vel_weight: 0.02
   fall_penalty: 20.0
+  kp_scale_min: 0.2   # impedance: per-joint stiffness range, as a multiple
+  kp_scale_max: 2.0   # of the USD asset's nominal kp
+  kd_scale_min: 0.2   # impedance: per-joint damping range, as a multiple
+  kd_scale_max: 2.0   # of the USD asset's nominal kd
   max_episode_steps: 1000
 ```
 
@@ -112,6 +117,23 @@ env:
 ```bash
 python train.py --headless --resume models/anymal_terrain_final.zip --timesteps 300000
 ```
+
+> Checkpoints are tied to the env's observation/action space. Since the
+> impedance-control change enlarged the action space (12 → 36 dims: position
+> + stiffness + damping per joint), checkpoints saved before that change
+> can't be resumed — start a fresh run instead.
+
+---
+
+## Note: Evaluation Timing
+
+Earlier versions used SB3's `EvalCallback`, which checks `eval_freq` after
+*every* training step — including mid-rollout. Since the eval and training
+envs are necessarily the same live Isaac Sim instance (only one `World` can
+exist per process), a mid-rollout eval would reset/step the shared
+simulation out from under an in-progress training episode, corrupting the
+next recorded transition. `train.py` now trains in `eval_freq`-sized chunks
+and only evaluates between chunks, when no rollout is in flight.
 
 ---
 

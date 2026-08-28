@@ -29,9 +29,18 @@ class AnymalTerrainEnv(gym.Env):
         previous action        (n_dof)
         lane one-hot            (num_lanes)
 
-    Action:
-        normalized joint position deltas in [-1, 1] around the robot's
-        default (standing) pose, scaled by ``action_scale`` (rad).
+    Action (in [-1, 1], length 3 * n_dof):
+        joint position deltas   (n_dof) — around the default (standing)
+                                  pose, scaled by ``action_scale`` (rad)
+        joint stiffness (kp)    (n_dof) — scaled into [kp_scale_min, kp_scale_max]
+                                  times each joint's nominal USD stiffness
+        joint damping (kd)      (n_dof) — scaled into [kd_scale_min, kd_scale_max]
+                                  times each joint's nominal USD damping
+
+    Letting the policy vary per-joint gains (not just position targets)
+    gives it variable impedance control — it can stiffen for a stable
+    stance and soften on impact (e.g. stairs/rubble contact), instead of
+    fighting a fixed PD gain with every touchdown.
 
     Reward:
         + forward (world +x) base velocity
@@ -58,6 +67,10 @@ class AnymalTerrainEnv(gym.Env):
         fall_penalty: float = 20.0,
         fall_height: float = 0.35,
         fall_projected_gravity_z: float = -0.3,
+        kp_scale_min: float = 0.2,
+        kp_scale_max: float = 2.0,
+        kd_scale_min: float = 0.2,
+        kd_scale_max: float = 2.0,
         max_episode_steps: int = 1000,
         physics_dt: float = 1 / 200,
         rendering_dt: float = 1 / 50,
@@ -88,6 +101,10 @@ class AnymalTerrainEnv(gym.Env):
         self._fall_penalty = fall_penalty
         self._fall_height = fall_height
         self._fall_projected_gravity_z = fall_projected_gravity_z
+        self._kp_scale_min = kp_scale_min
+        self._kp_scale_max = kp_scale_max
+        self._kd_scale_min = kd_scale_min
+        self._kd_scale_max = kd_scale_max
         self._max_episode_steps = max_episode_steps
         self._step_count = 0
 
@@ -131,10 +148,23 @@ class AnymalTerrainEnv(gym.Env):
 
         self._n_dof = self._robot.num_dof
         self._default_joint_pos = self._robot.get_joint_positions().copy()
-        self._prev_action = np.zeros(self._n_dof, dtype=np.float32)
+        self._prev_action = np.zeros(self._n_dof * 3, dtype=np.float32)
+
+        # --- Impedance gains ------------------------------------------------
+        # Scale the policy's per-step kp/kd around each joint's nominal (USD)
+        # gains, rather than a fixed absolute range, so this adapts to
+        # whatever drive stiffness/damping the ANYmal C asset ships with.
+        self._controller = self._robot.get_articulation_controller()
+        kp_nominal, kd_nominal = self._controller.get_gains()
+        self._kp_nominal = np.array(kp_nominal, dtype=np.float32)
+        self._kd_nominal = np.array(kd_nominal, dtype=np.float32)
+        self._kp_lo = self._kp_nominal * self._kp_scale_min
+        self._kp_hi = self._kp_nominal * self._kp_scale_max
+        self._kd_lo = self._kd_nominal * self._kd_scale_min
+        self._kd_hi = self._kd_nominal * self._kd_scale_max
 
         # --- Spaces -------------------------------------------------------
-        obs_dim = 3 + 3 + 3 + self._n_dof * 3 + self._num_lanes
+        obs_dim = 3 + 3 + 3 + self._n_dof * 5 + self._num_lanes
 
         obs_hi = np.concatenate(
             [
@@ -143,7 +173,7 @@ class AnymalTerrainEnv(gym.Env):
                 np.full(3, 1.5, dtype=np.float32),    # projected gravity
                 np.full(self._n_dof, 2 * np.pi, dtype=np.float32),  # joint pos
                 np.full(self._n_dof, 30.0, dtype=np.float32),       # joint vel
-                np.full(self._n_dof, 1.0, dtype=np.float32),        # prev action
+                np.full(self._n_dof * 3, 1.0, dtype=np.float32),    # prev action (pos + kp + kd)
                 np.full(self._num_lanes, 1.0, dtype=np.float32),    # lane one-hot
             ]
         )
@@ -151,7 +181,7 @@ class AnymalTerrainEnv(gym.Env):
             low=-obs_hi, high=obs_hi, shape=(obs_dim,), dtype=np.float32
         )
         self.action_space = spaces.Box(
-            low=-1.0, high=1.0, shape=(self._n_dof,), dtype=np.float32
+            low=-1.0, high=1.0, shape=(self._n_dof * 3,), dtype=np.float32
         )
 
         self._lane_idx = 0
@@ -259,13 +289,16 @@ class AnymalTerrainEnv(gym.Env):
         super().reset(seed=seed)
         self._world.reset()
         self._step_count = 0
-        self._prev_action = np.zeros(self._n_dof, dtype=np.float32)
+        self._prev_action = np.zeros(self._n_dof * 3, dtype=np.float32)
 
         self._lane_idx = int(self.np_random.integers(0, self._num_lanes))
         self._robot.set_world_pose(
             position=np.array([0.5, self._lane_y[self._lane_idx], self._spawn_height])
         )
         self._robot.set_joint_positions(self._default_joint_pos)
+        # Start each episode from nominal compliance rather than whatever
+        # gains the previous episode's last action left the joints at.
+        self._controller.set_gains(kps=self._kp_nominal, kds=self._kd_nominal)
 
         for _ in range(10):  # settle
             self._world.step(render=False)
@@ -273,7 +306,15 @@ class AnymalTerrainEnv(gym.Env):
         return self._get_obs(), {}
 
     def step(self, action: np.ndarray):
-        target = self._default_joint_pos + action * self._action_scale
+        pos_action = action[: self._n_dof]
+        kp_action = action[self._n_dof : 2 * self._n_dof]
+        kd_action = action[2 * self._n_dof :]
+
+        target = self._default_joint_pos + pos_action * self._action_scale
+        kp = self._kp_lo + (kp_action + 1.0) * 0.5 * (self._kp_hi - self._kp_lo)
+        kd = self._kd_lo + (kd_action + 1.0) * 0.5 * (self._kd_hi - self._kd_lo)
+
+        self._controller.set_gains(kps=kp, kds=kd)
         self._robot.apply_action(self._ArticulationAction(joint_positions=target))
 
         self._world.step(render=(self.render_mode == "human"))

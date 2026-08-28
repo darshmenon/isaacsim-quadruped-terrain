@@ -27,7 +27,8 @@ simulation_app = SimulationApp({"headless": args.headless})
 import yaml
 from stable_baselines3 import PPO
 from stable_baselines3.common.env_checker import check_env
-from stable_baselines3.common.callbacks import EvalCallback, CheckpointCallback
+from stable_baselines3.common.callbacks import CheckpointCallback
+from stable_baselines3.common.evaluation import evaluate_policy
 
 from envs.anymal_terrain_env import AnymalTerrainEnv
 
@@ -54,6 +55,10 @@ env = AnymalTerrainEnv(
     joint_vel_weight=env_cfg.get("joint_vel_weight", 0.0005),
     ang_vel_weight=env_cfg.get("ang_vel_weight", 0.02),
     fall_penalty=env_cfg.get("fall_penalty", 20.0),
+    kp_scale_min=env_cfg.get("kp_scale_min", 0.2),
+    kp_scale_max=env_cfg.get("kp_scale_max", 2.0),
+    kd_scale_min=env_cfg.get("kd_scale_min", 0.2),
+    kd_scale_max=env_cfg.get("kd_scale_max", 2.0),
     max_episode_steps=env_cfg.get("max_episode_steps", 1000),
 )
 
@@ -62,19 +67,15 @@ check_env(env, warn=True)
 
 # Isaac Sim's World is a process-wide singleton (one USD stage), so a second
 # AnymalTerrainEnv can't build its own robot/terrain without colliding with
-# the training env's prims. Reuse the same env for evaluation instead.
+# the training env's prims. Reuse the same env for evaluation instead — but
+# only ever evaluate between model.learn() calls (i.e. at a rollout
+# boundary), never via EvalCallback. EvalCallback checks eval_freq after
+# every single training step, so it can trigger mid-rollout and reset/step
+# this shared env out from under an in-progress training episode, silently
+# corrupting the transition recorded right after.
 eval_env = env
 
 callbacks = [
-    EvalCallback(
-        eval_env,
-        best_model_save_path=MODEL_DIR,
-        log_path=LOG_DIR,
-        eval_freq=cfg.get("eval_freq", 20_000),
-        n_eval_episodes=cfg.get("n_eval_episodes", 5),
-        deterministic=True,
-        verbose=1,
-    ),
     CheckpointCallback(
         save_freq=50_000,
         save_path=MODEL_DIR,
@@ -103,7 +104,28 @@ else:
     )
 
 print(f"Starting PPO training — {args.timesteps:,} steps on ANYmal multi-terrain task...")
-model.learn(total_timesteps=args.timesteps, callback=callbacks, progress_bar=True, reset_num_timesteps=not args.resume)
+
+eval_freq = cfg.get("eval_freq", 20_000)
+n_eval_episodes = cfg.get("n_eval_episodes", 5)
+best_mean_reward = -float("inf")
+reset_num_timesteps = not args.resume
+steps_done = 0
+
+while steps_done < args.timesteps:
+    chunk = min(eval_freq, args.timesteps - steps_done)
+    model.learn(total_timesteps=chunk, callback=callbacks, progress_bar=True, reset_num_timesteps=reset_num_timesteps)
+    reset_num_timesteps = False
+    steps_done += chunk
+
+    # Safe to evaluate here: collect_rollouts() has returned, so stepping the
+    # shared env for eval episodes can't collide with an in-progress rollout.
+    mean_reward, std_reward = evaluate_policy(eval_env, model, n_eval_episodes=n_eval_episodes, deterministic=True)
+    print(f"Eval at {model.num_timesteps:,} steps: mean_reward={mean_reward:.2f} +/- {std_reward:.2f}")
+    if mean_reward > best_mean_reward:
+        best_mean_reward = mean_reward
+        model.save(f"{MODEL_DIR}/best_model")
+        print(f"New best model saved (mean_reward={mean_reward:.2f})")
+
 model.save(f"{MODEL_DIR}/anymal_terrain_final")
 print("Training complete. Model saved to models/anymal_terrain_final.zip")
 
