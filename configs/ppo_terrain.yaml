@@ -1,0 +1,24 @@
+algorithm: PPO
+policy: MlpPolicy
+total_timesteps: 1_000_000
+learning_rate: 3.0e-4
+n_steps: 2048
+batch_size: 256
+n_epochs: 10
+gamma: 0.99
+gae_lambda: 0.95
+clip_range: 0.2
+ent_coef: 0.0
+eval_freq: 20_000
+n_eval_episodes: 5
+
+env:
+  physics_dt: 0.005        # 200 Hz
+  rendering_dt: 0.02        # 50 Hz
+  max_episode_steps: 1000   # 5 s at 200 Hz
+  action_scale: 0.5         # rad per step, offset from default pose
+  forward_vel_weight: 1.0
+  upright_weight: 0.5
+  action_rate_weight: 0.01
+  joint_vel_weight: 0.0005
+  fall_penalty: 10.0
