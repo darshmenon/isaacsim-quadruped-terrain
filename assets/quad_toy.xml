@@ -1,0 +1,140 @@
+<mujoco model="quad_toy">
+  <!-- Lightweight 8-DoF quadruped toy for MuJoCo multi-terrain demos.
+       Not ANYmal — a minimal stand-in with hip+knee hinges per leg.
+       Six lanes mirror Isaac: flat / slope / stairs / rubble / bumps / slope_rubble. -->
+  <compiler angle="radian" inertiafromgeom="true"/>
+  <option timestep="0.002" gravity="0 0 -9.81" iterations="50"/>
+
+  <default>
+    <joint damping="0.1" armature="0.01" limited="true"/>
+    <geom friction="1.0 0.5 0.5" rgba="0.45 0.5 0.55 1" condim="3"/>
+    <motor ctrllimited="true" ctrlrange="-40 40"/>
+  </default>
+
+  <asset>
+    <texture name="grid" type="2d" builtin="checker" width="512" height="512"
+             rgb1="0.2 0.3 0.2" rgb2="0.15 0.2 0.15"/>
+    <material name="grid" texture="grid" texrepeat="8 8" reflectance="0.1"/>
+    <material name="torso" rgba="0.2 0.55 0.75 1"/>
+    <material name="leg" rgba="0.7 0.7 0.72 1"/>
+    <material name="foot" rgba="0.9 0.55 0.2 1"/>
+    <material name="terrain" rgba="0.5 0.42 0.32 1"/>
+    <material name="rock" rgba="0.35 0.3 0.28 1"/>
+  </asset>
+
+  <worldbody>
+    <light pos="0 0 4" dir="0 0 -1" diffuse="1 1 1"/>
+    <geom name="floor" type="plane" size="20 14 0.1" material="grid"/>
+
+    <!-- lane: slope @ y=+3.5 -->
+    <body name="lane_slope" pos="3 3.5 0">
+      <geom type="box" size="3 1.2 0.05" euler="0 -0.2 0" pos="0 0 0.6" material="terrain"/>
+    </body>
+
+    <!-- lane: stairs @ y=-3.5 -->
+    <body name="lane_stairs" pos="2 -3.5 0">
+      <geom type="box" size="0.35 1.2 0.05" pos="0 0 0.05" material="terrain"/>
+      <geom type="box" size="0.35 1.2 0.10" pos="0.7 0 0.10" material="terrain"/>
+      <geom type="box" size="0.35 1.2 0.15" pos="1.4 0 0.15" material="terrain"/>
+      <geom type="box" size="0.35 1.2 0.20" pos="2.1 0 0.20" material="terrain"/>
+      <geom type="box" size="0.35 1.2 0.25" pos="2.8 0 0.25" material="terrain"/>
+      <geom type="box" size="0.35 1.2 0.30" pos="3.5 0 0.30" material="terrain"/>
+    </body>
+
+    <!-- lane: rubble @ y=+7 -->
+    <body name="lane_rubble" pos="0 7.0 0">
+      <geom type="box" size="0.12 0.12 0.04" pos="1.0 0.3 0.04" material="rock"/>
+      <geom type="box" size="0.15 0.10 0.05" pos="1.8 -0.4 0.05" material="rock"/>
+      <geom type="box" size="0.10 0.14 0.06" pos="2.6 0.2 0.06" material="rock"/>
+      <geom type="box" size="0.13 0.11 0.045" pos="3.4 -0.25 0.045" material="rock"/>
+      <geom type="box" size="0.11 0.12 0.055" pos="4.2 0.35 0.055" material="rock"/>
+      <geom type="box" size="0.14 0.10 0.04" pos="5.0 -0.15 0.04" material="rock"/>
+      <geom type="box" size="0.12 0.13 0.05" pos="5.8 0.1 0.05" material="rock"/>
+      <geom type="box" size="0.10 0.10 0.07" pos="6.5 -0.35 0.07" material="rock"/>
+    </body>
+
+    <!-- lane: bumps @ y=-7 -->
+    <body name="lane_bumps" pos="0 -7.0 0">
+      <geom type="box" size="0.15 1.2 0.04" pos="1.2 0 0.04" material="terrain"/>
+      <geom type="box" size="0.15 1.2 0.04" pos="2.4 0 0.04" material="terrain"/>
+      <geom type="box" size="0.15 1.2 0.04" pos="3.6 0 0.04" material="terrain"/>
+      <geom type="box" size="0.15 1.2 0.04" pos="4.8 0 0.04" material="terrain"/>
+      <geom type="box" size="0.15 1.2 0.04" pos="6.0 0 0.04" material="terrain"/>
+      <geom type="box" size="0.15 1.2 0.04" pos="7.2 0 0.04" material="terrain"/>
+    </body>
+
+    <!-- lane: slope_rubble @ y=+10.5 -->
+    <body name="lane_slope_rubble" pos="3 10.5 0">
+      <geom type="box" size="3 1.2 0.05" euler="0 -0.2 0" pos="0 0 0.6" material="terrain"/>
+      <geom type="box" size="0.10 0.10 0.04" pos="-1.5 0.3 0.35" material="rock"/>
+      <geom type="box" size="0.12 0.10 0.04" pos="-0.5 -0.25 0.55" material="rock"/>
+      <geom type="box" size="0.10 0.12 0.04" pos="0.5 0.2 0.75" material="rock"/>
+      <geom type="box" size="0.11 0.10 0.04" pos="1.5 -0.15 0.95" material="rock"/>
+    </body>
+
+    <body name="torso" pos="0 0 0.32">
+      <freejoint name="root"/>
+      <geom type="box" size="0.22 0.12 0.05" mass="6" material="torso"/>
+      <site name="imu" pos="0 0 0" size="0.02"/>
+
+      <body name="lf_thigh" pos="0.18 0.12 0">
+        <joint name="lf_hip" type="hinge" axis="0 1 0" range="-0.8 0.8"/>
+        <geom type="capsule" fromto="0 0 0 0 0 -0.14" size="0.025" mass="0.4" material="leg"/>
+        <body name="lf_shank" pos="0 0 -0.14">
+          <joint name="lf_knee" type="hinge" axis="0 1 0" range="-1.6 -0.1"/>
+          <geom type="capsule" fromto="0 0 0 0 0 -0.14" size="0.022" mass="0.3" material="leg"/>
+          <geom name="lf_foot" type="sphere" size="0.03" pos="0 0 -0.14" mass="0.05" material="foot"/>
+        </body>
+      </body>
+
+      <body name="rf_thigh" pos="0.18 -0.12 0">
+        <joint name="rf_hip" type="hinge" axis="0 1 0" range="-0.8 0.8"/>
+        <geom type="capsule" fromto="0 0 0 0 0 -0.14" size="0.025" mass="0.4" material="leg"/>
+        <body name="rf_shank" pos="0 0 -0.14">
+          <joint name="rf_knee" type="hinge" axis="0 1 0" range="-1.6 -0.1"/>
+          <geom type="capsule" fromto="0 0 0 0 0 -0.14" size="0.022" mass="0.3" material="leg"/>
+          <geom name="rf_foot" type="sphere" size="0.03" pos="0 0 -0.14" mass="0.05" material="foot"/>
+        </body>
+      </body>
+
+      <body name="lh_thigh" pos="-0.18 0.12 0">
+        <joint name="lh_hip" type="hinge" axis="0 1 0" range="-0.8 0.8"/>
+        <geom type="capsule" fromto="0 0 0 0 0 -0.14" size="0.025" mass="0.4" material="leg"/>
+        <body name="lh_shank" pos="0 0 -0.14">
+          <joint name="lh_knee" type="hinge" axis="0 1 0" range="-1.6 -0.1"/>
+          <geom type="capsule" fromto="0 0 0 0 0 -0.14" size="0.022" mass="0.3" material="leg"/>
+          <geom name="lh_foot" type="sphere" size="0.03" pos="0 0 -0.14" mass="0.05" material="foot"/>
+        </body>
+      </body>
+
+      <body name="rh_thigh" pos="-0.18 -0.12 0">
+        <joint name="rh_hip" type="hinge" axis="0 1 0" range="-0.8 0.8"/>
+        <geom type="capsule" fromto="0 0 0 0 0 -0.14" size="0.025" mass="0.4" material="leg"/>
+        <body name="rh_shank" pos="0 0 -0.14">
+          <joint name="rh_knee" type="hinge" axis="0 1 0" range="-1.6 -0.1"/>
+          <geom type="capsule" fromto="0 0 0 0 0 -0.14" size="0.022" mass="0.3" material="leg"/>
+          <geom name="rh_foot" type="sphere" size="0.03" pos="0 0 -0.14" mass="0.05" material="foot"/>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <motor name="lf_hip" joint="lf_hip"/>
+    <motor name="lf_knee" joint="lf_knee"/>
+    <motor name="rf_hip" joint="rf_hip"/>
+    <motor name="rf_knee" joint="rf_knee"/>
+    <motor name="lh_hip" joint="lh_hip"/>
+    <motor name="lh_knee" joint="lh_knee"/>
+    <motor name="rh_hip" joint="rh_hip"/>
+    <motor name="rh_knee" joint="rh_knee"/>
+  </actuator>
+
+  <sensor>
+    <accelerometer name="imu_acc" site="imu"/>
+    <gyro name="imu_gyro" site="imu"/>
+    <framepos name="torso_pos" objtype="body" objname="torso"/>
+    <framelinvel name="torso_linvel" objtype="body" objname="torso"/>
+    <frameangvel name="torso_angvel" objtype="body" objname="torso"/>
+  </sensor>
+</mujoco>

@@ -25,8 +25,30 @@ env:
   action_rate_weight: 0.01
   joint_vel_weight: 0.0005
   ang_vel_weight: 0.02
+  torque_weight: 1.0e-5     # penalize large estimated drive torques
+  slip_weight: 1.0e-5       # penalize large horizontal foot forces in contact
   fall_penalty: 20.0
   kp_scale_min: 0.2        # per-joint stiffness range, as a multiple of the
   kp_scale_max: 2.0        # USD asset's nominal kp — lets the policy learn
   kd_scale_min: 0.2        # variable impedance (soften on impact, stiffen
   kd_scale_max: 2.0        # for a stable stance)
+  enable_foot_forces: false  # if true, appends 4 feet x xyz to obs (new run)
+  force_clip: 200.0          # N, per-axis clip on foot contact forces
+  fixed_impedance: false     # if true, ignore policy kp/kd (A/B eval only)
+  contact_soften_gain: 0.002 # softens kp by 1/(1+gain*|F|_mean)
+  control_mode: position     # position = drive PD; effort = apply tau directly
+  max_effort: 80.0           # Nm clip when control_mode=effort
+
+  # Domain randomization (from anymal-domain-randomization extended DR)
+  enable_domain_rand: true
+  friction_static_range: [0.2, 1.5]
+  friction_dynamic_range: [0.1, 1.2]
+  mass_delta_kg: 10.0
+  push_velocity_xy: 1.5      # m/s horizontal velocity impulse
+  push_interval_steps: [1000, 2000]  # ~5–10 s at 200 Hz
+
+  # Virtual MSD force-yield (from compliant-force-adaptive)
+  enable_msd: true
+  msd_mass: 5.0
+  msd_stiffness: 800.0
+  msd_soften_scale: 8.0      # kp /= (1 + scale * ||x_def||)
