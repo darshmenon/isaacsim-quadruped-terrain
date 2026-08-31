@@ -260,8 +260,9 @@ class AnymalTerrainEnv(gym.Env):
                 if key in names:
                     self._base_body_idx = names.index(key)
                     break
-            masses = np.asarray(view.get_body_masses(), dtype=np.float32).reshape(-1)
-            self._nominal_body_masses = masses.copy()
+            masses = np.asarray(view.get_body_masses(), dtype=np.float32)
+            # API may return (num_envs, num_bodies) or (num_bodies,).
+            self._nominal_body_masses = masses.reshape(-1, masses.shape[-1])[0].copy()
         except Exception as exc:  # noqa: BLE001 — optional DR path
             print(f"[AnymalTerrainEnv] body-mass DR unavailable: {exc}")
 

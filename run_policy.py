@@ -31,29 +31,26 @@ with open(args.config) as f:
     cfg = yaml.safe_load(f)
 env_cfg = cfg.get("env", {})
 
+_ENV_KEYS = {
+    "action_scale", "target_velocity", "vel_tracking_sigma",
+    "forward_vel_weight", "upright_weight", "alive_bonus",
+    "action_rate_weight", "joint_vel_weight", "ang_vel_weight",
+    "torque_weight", "slip_weight", "fall_penalty",
+    "kp_scale_min", "kp_scale_max", "kd_scale_min", "kd_scale_max",
+    "enable_foot_forces", "force_clip", "fixed_impedance",
+    "contact_soften_gain", "control_mode", "max_effort",
+    "enable_domain_rand", "friction_static_range", "friction_dynamic_range",
+    "mass_delta_kg", "push_velocity_xy", "push_interval_steps",
+    "enable_msd", "msd_mass", "msd_stiffness", "msd_soften_scale",
+    "max_episode_steps", "physics_dt", "rendering_dt",
+}
+env_kwargs = {k: env_cfg[k] for k in _ENV_KEYS if k in env_cfg}
+if args.fixed_impedance:
+    env_kwargs["fixed_impedance"] = True
+
 env = AnymalTerrainEnv(
     render_mode="human" if not args.headless else None,
-    action_scale=env_cfg.get("action_scale", 0.5),
-    target_velocity=env_cfg.get("target_velocity", 1.0),
-    vel_tracking_sigma=env_cfg.get("vel_tracking_sigma", 0.5),
-    forward_vel_weight=env_cfg.get("forward_vel_weight", 1.0),
-    upright_weight=env_cfg.get("upright_weight", 0.5),
-    alive_bonus=env_cfg.get("alive_bonus", 0.5),
-    action_rate_weight=env_cfg.get("action_rate_weight", 0.01),
-    joint_vel_weight=env_cfg.get("joint_vel_weight", 0.0005),
-    ang_vel_weight=env_cfg.get("ang_vel_weight", 0.02),
-    fall_penalty=env_cfg.get("fall_penalty", 20.0),
-    kp_scale_min=env_cfg.get("kp_scale_min", 0.2),
-    kp_scale_max=env_cfg.get("kp_scale_max", 2.0),
-    kd_scale_min=env_cfg.get("kd_scale_min", 0.2),
-    kd_scale_max=env_cfg.get("kd_scale_max", 2.0),
-    enable_foot_forces=env_cfg.get("enable_foot_forces", False),
-    force_clip=env_cfg.get("force_clip", 200.0),
-    fixed_impedance=args.fixed_impedance or env_cfg.get("fixed_impedance", False),
-    contact_soften_gain=env_cfg.get("contact_soften_gain", 0.0),
-    control_mode=env_cfg.get("control_mode", "position"),
-    max_effort=env_cfg.get("max_effort", 80.0),
-    max_episode_steps=env_cfg.get("max_episode_steps", 1000),
+    **env_kwargs,
 )
 model = PPO.load(args.model, env=env)
 
