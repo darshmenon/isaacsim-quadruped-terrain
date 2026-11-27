@@ -114,12 +114,15 @@ Earlier broken run had `kp=0` / `|τ|=0` before the fallback fix.
 
 ## Left to do
 
-### High priority
+### High priority (1-3 done 2026-08-31 — see below)
 
-1. **Confirm analyze+plot finished** — check `run_all.log` for `EXIT:0` and PNGs under `logs/impedance_analysis/`
-2. **Smoke-test ROS bridge** — `publish_joint_states.py` + `ros2 topic echo`
-3. **Smoke-test FK demo** — `demo_fk.py --headless`
 4. **Continue training** if you want a stronger locomotion policy than the ~150k checkpoint
+
+### Done this pass (2026-08-31, post-writeup)
+
+1. **Analyze+plot confirmed** — `run_all.log` ends `EXIT:0`; 0% falls on all 6 lanes × both modes; all PNGs present under `logs/impedance_analysis/`. Note: `|tau|_peak` is pinned at exactly 80.00 in every single row — that's the effort clip being hit continuously, not a true peak; worth a closer look if credible τ numbers matter for the portfolio story.
+2. **ROS bridge smoke-tested** — found and fixed a real bug: `ros2_bridge/publish_joint_states.py` lives in a subdirectory, so Python only auto-adds that script's own dir to `sys.path`, not repo root — `from envs.anymal_terrain_env import ...` was failing with `ModuleNotFoundError: No module named 'envs'` every time (both with and without ROS sourced). Fixed by inserting repo root into `sys.path` at the top of the script. Verified after the fix: `/joint_states` (12 joints) and `/tf` (`odom`→`base`) both publish correctly via `ros2 topic echo`, lane rotation cycles cleanly, and it works both with `--no-policy` and with the real `best_model.zip` policy loaded.
+3. **FK demo smoke-tested** — found and fixed a real bug: `link_pose()` in `demo_fk.py` matched foot link names case-sensitively against `body_names`, but this ANYmal asset's body names are lowercase (same quirk already worked around in `envs/anymal_terrain_env.py:258`), so the match always missed and fell through to an `XFormPrim.get_world_pose()` call — a method that doesn't exist on this Isaac Sim build's batched `XFormPrim` (it's `get_world_poses()`, plural). Fixed both: lowercase the name comparison, and use `get_world_poses()[0][0]` in the fallback path. Verified all 4 feet resolve correctly across all 6 lanes.
 
 ### Medium priority
 
