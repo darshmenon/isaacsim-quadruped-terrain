@@ -37,18 +37,19 @@ FOOT_LINKS = ("LF_FOOT", "RF_FOOT", "LH_FOOT", "RH_FOOT")
 def link_pose(robot, link_name: str):
     """World pose of a named rigid link via the articulation view."""
     try:
-        names = list(robot._articulation_view.body_names)  # noqa: SLF001
-        if link_name in names:
-            idx = names.index(link_name)
-            pos = np.asarray(robot._articulation_view.get_body_poses()[0][idx][:3])  # noqa: SLF001
+        view = robot._articulation_view  # noqa: SLF001
+        names = [str(n).lower() for n in view.body_names]
+        if link_name.lower() in names:
+            idx = names.index(link_name.lower())
+            pos = np.asarray(view.get_body_poses()[0][idx][:3])  # noqa: SLF001
             return pos
     except Exception:
         pass
     from isaacsim.core.prims import XFormPrim
 
     prim = XFormPrim(f"/World/Anymal/{link_name}")
-    pos, _ = prim.get_world_pose()
-    return np.asarray(pos, dtype=np.float64)
+    positions, _ = prim.get_world_poses()
+    return np.asarray(positions[0], dtype=np.float64)
 
 
 lanes = [args.lane] if args.lane else list(LANES)
