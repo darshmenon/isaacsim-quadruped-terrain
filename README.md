@@ -19,6 +19,18 @@ Reinforcement learning for ANYmal C quadruped locomotion across multiple terrain
 
 ---
 
+## Isaac Lab quick check: ANYmal-D flat walking (Isaac Sim 4.5 / Isaac Lab 2.1, headless)
+
+![ANYmal-D walking in Isaac Lab](docs/anymal_d_isaaclab_walk.gif)
+
+Trained with Isaac Lab's built-in `Isaac-Velocity-Flat-Anymal-D-v0` and `rsl_rl` PPO (2048 environments, 250 iterations, about 6 minutes on an RTX 3500 Ada). Mean reward went from -0.73 to 11.74. `scripts/train_play_record.sh` trains a task, plays it back with video and writes an MP4 and a GIF:
+
+```bash
+# from the Isaac Lab clone, with the Isaac env active
+scripts/train_play_record.sh anymal_d Isaac-Velocity-Flat-Anymal-D-v0 Isaac-Velocity-Flat-Anymal-D-Play-v0 2048 250
+```
+This is separate from the terrain and impedance work above, which uses its own environment.
+
 ## Structure
 
 ```
