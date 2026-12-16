@@ -19,22 +19,36 @@ Reinforcement learning for ANYmal C quadruped locomotion across multiple terrain
 
 ---
 
-## Isaac Lab quick check: ANYmal-D flat walking (Isaac Sim 4.5 / Isaac Lab 2.1, headless)
+## Status (read this first)
 
-![ANYmal-D walking in Isaac Lab](docs/anymal_d_isaaclab_walk.gif)
+- The custom PPO environment in this repo (`envs/anymal_terrain_env.py`, ANYmal C, six terrain lanes, variable impedance) is here to run, but **no trained model and no results table are committed**. `models/best_model.zip`, used in the commands below, does not exist until you train one. I did not re-run this training for this update, so no terrain result is claimed.
+- The Isaac Lab clips further down are a **different thing**: Isaac Lab's stock flat-ground tasks (ANYmal-D, Go2, Spot), not the terrain environment above.
 
-Same recipe on other robots: Unitree Go2 (300 iterations, about 4 minutes, mean reward -0.54 to 29.0) and Boston Dynamics Spot (300 iterations, about 14 minutes, mean reward to 217.6).
+---
 
-![Go2 walking](docs/go2_flat_walk.gif)
-![Spot walking](docs/spot_flat_walk.gif)
+## Isaac Lab 2.1 quick check: stock flat-ground walking (headless)
 
-Trained with Isaac Lab's built-in `Isaac-Velocity-Flat-Anymal-D-v0` and `rsl_rl` PPO (2048 environments, 250 iterations, about 6 minutes on an RTX 3500 Ada). Mean reward went from -0.73 to 11.74. `scripts/train_play_record.sh` trains a task, plays it back with video and writes an MP4 and a GIF:
+Isaac Lab's built-in `Isaac-Velocity-Flat-*` tasks with `rsl_rl` PPO, 2048 environments, one seed, last-training-iteration numbers (no separate evaluation):
+
+| Robot | Iterations (time) | Mean reward | Velocity error xy (m/s) | Falls at the end |
+|---|---|---|---|---|
+| ANYmal-D | 250 (6 min 40 s) | 11.7 | 0.53 | still falling (0.375) |
+| Unitree Go2 | 300 (4 min) | 29.0 | 0.28 | none |
+| Spot | 300 (14 min) | 217.6 | **1.79** | not logged |
+
+Rewards are not comparable across robots. Spot follows the commanded speed badly and its recording is the worst of the set. ANYmal-D was stopped early. Flat ground only. Full details and caveats: [isaac-sim-robots](https://github.com/darshmenon/isaac-sim-robots).
+
+| ANYmal-D | Go2 | Spot |
+|:-:|:-:|:-:|
+| <img src="docs/anymal_d_isaaclab_walk.gif" width="260"> | <img src="docs/go2_flat_walk.gif" width="260"> | <img src="docs/spot_flat_walk.gif" width="260"> |
 
 ```bash
 # from the Isaac Lab clone, with the Isaac env active
 scripts/train_play_record.sh anymal_d Isaac-Velocity-Flat-Anymal-D-v0 Isaac-Velocity-Flat-Anymal-D-Play-v0 2048 250
 ```
-This is separate from the terrain and impedance work above, which uses its own environment.
+Related: [quadruped-robotics-stack](https://github.com/darshmenon/quadruped-robotics-stack) (Go2 in MuJoCo and Gazebo) and [rosnav](https://github.com/darshmenon/rosnav) (Nav2 for the ROS 2 side).
+
+---
 
 ## Structure
 
