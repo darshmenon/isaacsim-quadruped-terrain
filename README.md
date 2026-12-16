@@ -23,6 +23,11 @@ Reinforcement learning for ANYmal C quadruped locomotion across multiple terrain
 
 ![ANYmal-D walking in Isaac Lab](docs/anymal_d_isaaclab_walk.gif)
 
+Same recipe on other robots: Unitree Go2 (300 iterations, about 4 minutes, mean reward -0.54 to 29.0) and Boston Dynamics Spot (300 iterations, about 14 minutes, mean reward to 217.6).
+
+![Go2 walking](docs/go2_flat_walk.gif)
+![Spot walking](docs/spot_flat_walk.gif)
+
 Trained with Isaac Lab's built-in `Isaac-Velocity-Flat-Anymal-D-v0` and `rsl_rl` PPO (2048 environments, 250 iterations, about 6 minutes on an RTX 3500 Ada). Mean reward went from -0.73 to 11.74. `scripts/train_play_record.sh` trains a task, plays it back with video and writes an MP4 and a GIF:
 
 ```bash
