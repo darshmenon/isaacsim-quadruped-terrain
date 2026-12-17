@@ -30,9 +30,9 @@ Reinforcement learning for ANYmal C quadruped locomotion across multiple terrain
 
 Isaac Lab's built-in `Isaac-Velocity-Flat-*` tasks with `rsl_rl` PPO, 2048 environments, one seed, last-training-iteration numbers (no separate evaluation):
 
-| Robot | Iterations (time) | Mean reward | Velocity error xy (m/s) | Falls at the end |
+| Robot | Iterations (time) | Mean reward | Velocity error xy (m/s) | `base_contact` terminations per reset step (a log value, not a fall rate) |
 |---|---|---|---|---|
-| ANYmal-D | 250 (6 min 40 s) | 11.7 | 0.53 | still falling (0.375) |
+| ANYmal-D | 250 (6 min 40 s) | 11.7 | 0.53 | 0.375, the highest of all runs |
 | Unitree Go2 | 300 (4 min) | 29.0 | 0.28 | none |
 | Spot | 500 (resumed after a reboot) | 229.8 | **1.28** | some falls (episodes 886 of 1000 steps) |
 | Go2, rough terrain (`Isaac-Velocity-Rough-Unitree-Go2-v0`, 1024 envs) | 400 | 9.8 | **1.33** | 0 at the end; average terrain level only 0.27 |
