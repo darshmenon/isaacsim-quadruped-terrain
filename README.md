@@ -35,12 +35,17 @@ Isaac Lab's built-in `Isaac-Velocity-Flat-*` tasks with `rsl_rl` PPO, 2048 envir
 | ANYmal-D | 250 (6 min 40 s) | 11.7 | 0.53 | still falling (0.375) |
 | Unitree Go2 | 300 (4 min) | 29.0 | 0.28 | none |
 | Spot | 500 (resumed after a reboot) | 229.8 | **1.28** | some falls (episodes 886 of 1000 steps) |
+| Go2, rough terrain (`Isaac-Velocity-Rough-Unitree-Go2-v0`, 1024 envs) | 400 | 9.8 | **1.33** | 0 at the end; average terrain level only 0.27 |
 
-Rewards are not comparable across robots. Spot still follows the commanded speed badly (1.28 m/s error after a longer second run) and falls in some episodes. ANYmal-D was stopped early. Flat ground only. Full details and caveats: [isaac-sim-robots](https://github.com/darshmenon/isaac-sim-robots). The same repo also has Cassie, Unitree H1 and G1 (bipeds) and a Go2 rough-terrain run; the Cassie and Go2 rough clips are undertrained, and Go2 rough is poorly framed.
+Rewards are not comparable across robots. Spot still follows the commanded speed badly (1.28 m/s error after a longer second run) and falls in some episodes. ANYmal-D was stopped early. Flat ground only. Full details and caveats: [isaac-sim-robots](https://github.com/darshmenon/isaac-sim-robots). The Go2 rough run tracks the command poorly (1.33 m/s error) and mostly stays on easy terrain levels; its clip is the best of four robots I looked at, not typical. The same repo also has Cassie, Unitree H1 and G1 (bipeds).
 
 | ANYmal-D | Go2 | Spot |
 |:-:|:-:|:-:|
 | <img src="docs/anymal_d_isaaclab_walk.gif" width="260"> | <img src="docs/go2_flat_walk.gif" width="260"> | <img src="docs/spot_flat_walk.gif" width="260"> |
+
+| Go2 on rough terrain |
+|:-:|
+| <img src="docs/go2_rough_walk.gif" width="260"> |
 
 ```bash
 # from the Isaac Lab clone, with the Isaac env active
