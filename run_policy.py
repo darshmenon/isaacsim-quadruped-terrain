@@ -20,6 +20,10 @@ parser.add_argument(
 )
 args, unknown = parser.parse_known_args()
 
+import os, sys
+if not os.path.isfile(args.model):  # fail before the slow Isaac Sim start-up
+    sys.exit(f"Model not found: {args.model}. Train one with train.py first, or pass --model PATH.")
+
 from isaacsim import SimulationApp
 simulation_app = SimulationApp({"headless": args.headless})
 
