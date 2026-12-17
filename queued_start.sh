@@ -3,7 +3,7 @@
 # then starts quadruped-terrain training so the two GPU-heavy Isaac Sim
 # jobs never run concurrently on this machine's 15GB RAM / 12GB VRAM.
 UR_PID="$1"
-cd /home/asimov/isaacsim-quadruped-terrain
+cd "$(dirname "$(readlink -f "$0")")"
 while kill -0 "$UR_PID" 2>/dev/null; do
     sleep 20
 done
