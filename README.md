@@ -36,7 +36,7 @@ Isaac Lab's built-in `Isaac-Velocity-Flat-*` tasks with `rsl_rl` PPO, 2048 envir
 | Unitree Go2 | 300 (4 min) | 29.0 | 0.28 | none |
 | Spot | 300 (14 min) | 217.6 | **1.79** | not logged |
 
-Rewards are not comparable across robots. Spot follows the commanded speed badly and its recording is the worst of the set. ANYmal-D was stopped early. Flat ground only. Full details and caveats: [isaac-sim-robots](https://github.com/darshmenon/isaac-sim-robots).
+Rewards are not comparable across robots. Spot follows the commanded speed badly and its recording is the worst of the set. ANYmal-D was stopped early. Flat ground only. Full details and caveats: [isaac-sim-robots](https://github.com/darshmenon/isaac-sim-robots). The same repo also has Cassie, Unitree H1 and G1 (bipeds) and a Go2 rough-terrain run; the Cassie and Go2 rough clips are undertrained, and Go2 rough is poorly framed.
 
 | ANYmal-D | Go2 | Spot |
 |:-:|:-:|:-:|
