@@ -59,14 +59,27 @@ Related: [quadruped-robotics-stack](https://github.com/darshmenon/quadruped-robo
 
 ```
 isaacsim-quadruped-terrain/
-├── train.py                   # PPO training entry point
-├── run_policy.py               # Load and visualize a trained policy
+├── train.py                     # PPO training entry point (Isaac Sim ANYmal C terrain)
+├── run_policy.py                # Load and visualize a trained policy
+├── queued_start.sh              # Wait for another GPU job, then resume training
 ├── envs/
-│   └── anymal_terrain_env.py   # ANYmal C multi-terrain gym environment
-├── configs/
-│   └── ppo_terrain.yaml        # Hyperparameters and env config
-├── models/                     # Saved policy checkpoints (gitignored)
-└── logs/                       # TensorBoard training logs
+│   ├── anymal_terrain_env.py    # ANYmal C multi-terrain gym environment
+│   ├── msd_compliance.py        # Mass-spring-damper impedance model
+│   └── mujoco_quad_env.py       # MuJoCo toy quadruped environment
+├── configs/ppo_terrain.yaml     # Hyperparameters and env config
+├── analyze_impedance.py         # Motor torque and foot contact force estimates
+├── eval_impedance_ab.py         # Fixed gain vs variable impedance, per terrain lane
+├── visualize_motor_stress.py    # Plots from the impedance analysis CSV
+├── demo_fk.py                   # Forward kinematics snapshot across terrain lanes
+├── premiere_demo.py             # Isaac Sim impedance A/B showcase
+├── run_mujoco_demo.py           # MuJoCo toy quadruped: open-loop trot + impedance A/B
+├── assets/quad_toy.xml          # Toy quadruped model for MuJoCo
+├── ros2_bridge/                 # Publish joint states to ROS 2 (see its README)
+├── scripts/train_play_record.sh # Isaac Lab train, play, record helper
+├── docs/                        # Recorded GIFs used in this README
+├── STATUS.md, SIM_COVERAGE.md   # Notes on impedance results and simulator options
+├── models/                      # Saved checkpoints (gitignored)
+└── logs/                        # TensorBoard logs
 ```
 
 ---
