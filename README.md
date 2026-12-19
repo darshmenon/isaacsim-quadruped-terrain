@@ -14,7 +14,7 @@ Reinforcement learning for ANYmal C quadruped locomotion across multiple terrain
 - [What it does](#what-it-does)
 - [Architecture](#architecture)
 - [Status](#status-read-this-first)
-- [Isaac Lab quick check](#isaac-lab-21-quick-check-stock-flat-ground-walking-headless)
+- [Isaac Lab quick check](#isaac-lab-21-quick-check-stock-flat-ground-walking)
 - [Structure](#structure)
 - [Requirements](#requirements)
 - [Train](#train)
@@ -49,7 +49,7 @@ Reinforcement learning for ANYmal C quadruped locomotion across multiple terrain
 
 ---
 
-## Isaac Lab 2.1 quick check: stock flat-ground walking (headless)
+## Isaac Lab 2.1 quick check: stock flat-ground walking
 
 Isaac Lab's built-in `Isaac-Velocity-Flat-*` tasks with `rsl_rl` PPO, 2048 environments, one seed, last-training-iteration numbers (no separate evaluation):
 
