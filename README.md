@@ -8,6 +8,25 @@ Reinforcement learning for ANYmal C quadruped locomotion across multiple terrain
 
 ---
 
+<details>
+<summary><strong>Contents</strong></summary>
+
+- [What it does](#what-it-does)
+- [Architecture](#architecture)
+- [Status](#status-read-this-first)
+- [Isaac Lab quick check](#isaac-lab-21-quick-check-stock-flat-ground-walking-headless)
+- [Structure](#structure)
+- [Requirements](#requirements)
+- [Train](#train)
+- [Run a Trained Policy](#run-a-trained-policy)
+- [Config](#config)
+- [Resume Training](#resume-training)
+- [Note: Evaluation Timing](#note-evaluation-timing)
+- [Status and limits](#status-and-limits)
+- [Author](#author)
+
+</details>
+
 ## What it does
 
 - Trains a PPO policy to walk an ANYmal C quadruped forward
@@ -15,9 +34,13 @@ Reinforcement learning for ANYmal C quadruped locomotion across multiple terrain
 - Variable impedance control: the policy outputs per-joint stiffness/damping alongside position targets, so it can soften on impact (stairs/rubble) and stiffen for a stable stance
 - Reward: velocity tracking + staying upright, penalized for jerky actions/gain changes and falling
 - Saves checkpoints every 50k steps; best model picked by evaluating between training chunks (not via a mid-rollout callback — see note below)
-- Runs trained policies in visual or headless mode
+- Runs trained policies with or without a window
 
 ---
+
+## Architecture
+
+![Architecture of training: config, train.py, the Isaac Sim environment, the PPO policy and variable impedance, with saved models and evaluation scripts](docs/architecture.svg)
 
 ## Status (read this first)
 
@@ -76,7 +99,8 @@ isaacsim-quadruped-terrain/
 ├── assets/quad_toy.xml          # Toy quadruped model for MuJoCo
 ├── ros2_bridge/                 # Publish joint states to ROS 2 (see its README)
 ├── scripts/train_play_record.sh # Isaac Lab train, play, record helper
-├── docs/                        # Recorded GIFs used in this README
+├── docs/                        # Recorded GIFs used in this README, and architecture.svg
+├── tests/                       # Lane one-hot checks on the MuJoCo toy env (CPU only)
 ├── STATUS.md, SIM_COVERAGE.md   # Notes on impedance results and simulator options
 ├── models/                      # Saved checkpoints (gitignored)
 └── logs/                        # TensorBoard logs
@@ -99,14 +123,14 @@ pip install -r requirements.txt
 ## Train
 
 ```bash
-# Headless (faster)
-python train.py --headless --timesteps 1000000
+# Train
+python train.py --timesteps 1000000
 
-# With GUI
+# Shorter run
 python train.py --timesteps 500000
 
 # Custom config
-python train.py --headless --config configs/ppo_terrain.yaml
+python train.py --config configs/ppo_terrain.yaml
 ```
 
 Checkpoints saved to `models/`. Best model: `models/best_model.zip`.
@@ -117,9 +141,6 @@ Checkpoints saved to `models/`. Best model: `models/best_model.zip`.
 
 ```bash
 python run_policy.py --model models/best_model.zip --episodes 10
-
-# Headless inference
-python run_policy.py --model models/best_model.zip --headless
 ```
 
 ---
@@ -164,7 +185,7 @@ env:
 ## Resume Training
 
 ```bash
-python train.py --headless --resume models/anymal_terrain_final.zip --timesteps 300000
+python train.py --resume models/anymal_terrain_final.zip --timesteps 300000
 ```
 
 > Checkpoints are tied to the env's observation/action space. Since the
@@ -189,6 +210,14 @@ next recorded transition. `train.py` now trains in `eval_freq`-sized chunks
 and only evaluates between chunks, when no rollout is in flight.
 
 ---
+
+
+## Status and limits
+
+- **No results table yet.** Mean reward and fall rate per terrain lane have not been measured, so this README makes no performance claim.
+- **Not done:** retraining on all six lanes and evaluating each lane (including `bumps` and `slope_rubble`), a fixed-gain against variable-impedance comparison on the same seeds (`eval_impedance_ab.py` exists), and a demo clip per terrain. All three need Isaac Sim and a GPU.
+- **Tests cover the MuJoCo toy environment only** (`tests/test_lane_onehot.py`): lane one-hot and a finite step reward. The Isaac reward code is not covered.
+- **Old checkpoints do not resume.** Checkpoints saved before the 12-to-36 action change or the six-lane observation cannot be resumed.
 
 ## Author
 

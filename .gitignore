@@ -13,3 +13,19 @@ models/*.zip
 robocloud.md
 reference_repos/
 todo_for_blog.md
+# local outputs and agent notes (not committed)
+out/
+*_frames/
+sweeps/
+STORY.md
+NOTES.md
+TODO.md
+COMMIT_PLAN.md
+.venv
+.code-review-graph/
+.pytest_cache/
+*.pid
+*.log
+*.mp4
+*.webm
+*.mkv
